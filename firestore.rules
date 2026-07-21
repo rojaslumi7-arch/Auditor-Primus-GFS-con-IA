@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Superadmin: dueño de la plataforma (Lumi)
+    function isSuperadmin() {
+      return signedIn() && request.auth.uid == 'FVmXIuJx0Mf7IcvbE8A3GpGDSPz2';
+    }
+
+    // Empresa a la que pertenece el usuario, según companyMembers/{uid}
+    // ponytail: una lectura extra por operación; en Fase 2 se reemplaza por custom claims
+    function memberCompanyId() {
+      return get(/databases/$(database)/documents/companyMembers/$(request.auth.uid)).data.companyId;
+    }
+
+    match /companyMembers/{uid} {
+      allow read: if isSuperadmin() || (signedIn() && request.auth.uid == uid);
+      // ponytail: auto-registro con empresa propia (companyId == uid);
+      // en Fase 2 el alta de miembros de otras empresas la hará el superadmin vía allowedEmails
+      allow create: if isSuperadmin()
+        || (signedIn() && request.auth.uid == uid && request.resource.data.companyId == uid);
+      allow update, delete: if isSuperadmin();
+    }
+
+    match /companies/{companyId} {
+      // request.auth.uid == companyId cubre el primer login, antes de que exista companyMembers
+      allow read: if isSuperadmin()
+        || (signedIn() && (request.auth.uid == companyId || memberCompanyId() == companyId));
+      allow create: if isSuperadmin() || (signedIn() && request.auth.uid == companyId);
+      // Los miembros editan su perfil, pero no los campos que controla el superadmin
+      allow update: if isSuperadmin()
+        || (signedIn() && memberCompanyId() == companyId
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                 .hasAny(['allowedEmails', 'subscription', 'companyId', 'uid'].toSet()));
+      allow delete: if isSuperadmin();
+    }
+
+    match /operations/{opId} {
+      allow read, update, delete: if isSuperadmin()
+        || (signedIn() && resource.data.companyId == memberCompanyId());
+      allow create: if isSuperadmin()
+        || (signedIn() && request.resource.data.companyId == memberCompanyId());
+    }
+
+    match /audits/{auditId} {
+      allow read, update, delete: if isSuperadmin()
+        || (signedIn() && resource.data.companyId == memberCompanyId());
+      allow create: if isSuperadmin()
+        || (signedIn() && request.resource.data.companyId == memberCompanyId());
+    }
+  }
+}

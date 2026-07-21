@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IAuditor — Primus GFS 4.0</title>
+    <meta name="description" content="Plataforma profesional de auditoría interna Primus GFS 4.0 — Soluciones IA-ICL" />
+
+    <!-- Favicon simple -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231B3A2D'/><text y='.9em' font-size='70' x='12'>🛡</text></svg>" />
+
+    <!-- Fuentes Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Serif+Display&display=swap" rel="stylesheet">
+
+    <style>
+      /* Reset y base */
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        font-family: 'DM Sans', 'Segoe UI', sans-serif;
+        background: #F5F2EB;
+        color: #3A3632;
+        -webkit-font-smoothing: antialiased;
+      }
+      #root { height: 100%; }
+
+      /* Pantalla de carga inicial */
+      #initial-loader {
+        position: fixed;
+        inset: 0;
+        background: #1B3A2D;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        transition: opacity 0.4s ease;
+      }
+      #initial-loader.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .loader-logo {
+        font-family: 'DM Serif Display', Georgia, serif;
+        font-size: 48px;
+        color: #F5F2EB;
+        letter-spacing: -1px;
+        margin-bottom: 8px;
+      }
+      .loader-sub {
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #A8C5A0;
+        margin-bottom: 40px;
+      }
+      .loader-spinner {
+        width: 36px;
+        height: 36px;
+        border: 3px solid rgba(168, 197, 160, 0.3);
+        border-top-color: #A8C5A0;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      .loader-powered {
+        margin-top: 48px;
+        font-size: 11px;
+        color: rgba(168, 197, 160, 0.6);
+        letter-spacing: 0.3px;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+
+    <!-- Pantalla de carga mientras React arranca -->
+    <div id="initial-loader">
+      <div class="loader-logo">IAuditor</div>
+      <div class="loader-sub">Primus GFS 4.0</div>
+      <div class="loader-spinner"></div>
+      <div class="loader-powered">Auditado por IAuditor · Un producto de Soluciones IA-ICL</div>
+    </div>
+
+    <!-- Aquí monta React -->
+    <div id="root"></div>
+
+    <!--
+      ╔══════════════════════════════════════════════════════════╗
+      ║  BASE DE DATOS PRIMUS GFS 4.0                           ║
+      ║  Este script DEBE cargarse ANTES del bundle de React    ║
+      ║  para que window.PRIMUS_DB esté disponible al arrancar  ║
+      ╚══════════════════════════════════════════════════════════╝
+    -->
+    <script src="/primus-db-production.js"></script>
+
+    <!--
+      ╔══════════════════════════════════════════════════════════╗
+      ║  APP REACT (Vite lo reemplaza por el bundle real        ║
+      ║  cuando haces: npm run build)                           ║
+      ╚══════════════════════════════════════════════════════════╝
+    -->
+    <script type="module" src="/src/main.jsx"></script>
+
+    <!-- Ocultar el loader inicial cuando React esté listo -->
+    <script>
+      // Esconde el loader cuando el DOM de React esté montado
+      // React llama a esto desde App.jsx via useEffect en el primer render
+      window.__hideLoader = function() {
+        var loader = document.getElementById('initial-loader');
+        if (loader) {
+          loader.classList.add('hidden');
+          setTimeout(function() { loader.remove(); }, 500);
+        }
+      };
+
+      // Safety fallback: si React tarda más de 5 segundos, esconder loader de todas formas
+      setTimeout(window.__hideLoader, 5000);
+    </script>
+
+  </body>
+</html>
